@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Stock Scanner - Live Market Analysis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0e1a;
+            font-family: 'Inter', sans-serif;
+            color: #e5e9f0;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1f2e;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d3748;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4a5568;
+        }
+
+        /* Ticker Bar - Like Crypto Site */
+        .ticker-bar {
+            background: #0f1219;
+            border-bottom: 1px solid #1e2434;
+            padding: 8px 0;
+            overflow: hidden;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .ticker-wrapper {
+            display: flex;
+            animation: tickerScroll 40s linear infinite;
+            white-space: nowrap;
+        }
+        .ticker-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-right: 40px;
+            padding: 4px 12px;
+            background: #131824;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .ticker-symbol { color: #8b9dc3; font-weight: 600; }
+        .ticker-price { font-weight: 700; color: #fff; }
+        .ticker-change { font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+        .ticker-change.positive { background: rgba(0, 200, 100, 0.15); color: #00c864; }
+        .ticker-change.negative { background: rgba(255, 70, 70, 0.15); color: #ff5e5e; }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Main Container */
+        .container-fluid {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00c864, #3b82f6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .market-status {
+            background: #131824;
+            border-radius: 16px;
+            padding: 12px 24px;
+            border: 1px solid #1e2434;
+        }
+        .market-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .market-open { background: rgba(0, 200, 100, 0.2); color: #00c864; }
+        .market-closed { background: rgba(255, 70, 70, 0.2); color: #ff5e5e; }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #131824;
+            border: 1px solid #1e2434;
+            border-radius: 20px;
+            padding: 16px 20px;
+            transition: all 0.3s;
+        }
+        .stat-card:hover { border-color: #2d3748; transform: translateY(-2px); }
+        .stat-value { font-size: 28px; font-weight: 800; margin-top: 8px; }
+        .stat-label { font-size: 13px; color: #8b9dc3; letter-spacing: 0.5px; }
+
+        /* Gap Analysis Section */
+        .gap-section {
+            background: #131824;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid #1e2434;
+        }
+        .gap-title {
+            font-size: 14px;
+            color: #8b9dc3;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+        .gap-value {
+            font-size: 32px;
+            font-weight: 800;
+        }
+        .gap-positive { color: #00c864; }
+        .gap-negative { color: #ff5e5e; }
+
+        /* Indices Grid - Real-time */
+        .indices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .index-card {
+            background: #131824;
+            border-radius: 16px;
+            padding: 14px 16px;
+            border: 1px solid #1e2434;
+            transition: all 0.2s;
+        }
+        .index-name { font-size: 13px; color: #8b9dc3; margin-bottom: 8px; }
+        .index-price { font-size: 20px; font-weight: 700; }
+        .index-change { font-size: 13px; font-weight: 600; margin-top: 4px; }
+        .flash-update { animation: flash 0.3s ease; }
+        @keyframes flash {
+            0% { background: rgba(0, 200, 100, 0.3); }
+            100% { background: transparent; }
+        }
+
+        /* Filters */
+        .filters-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            background: #131824;
+            padding: 16px 20px;
+            border-radius: 20px;
+            border: 1px solid #1e2434;
+        }
+        .filter-select, .filter-input {
+            background: #0f1219;
+            border: 1px solid #1e2434;
+            color: #e5e9f0;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            outline: none;
+        }
+        .filter-select:focus, .filter-input:focus { border-color: #3b82f6; }
+
+        /* Table */
+        .table-container {
+            background: #131824;
+            border-radius: 20px;
+            border: 1px solid #1e2434;
+            overflow-x: auto;
+        }
+        .stock-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .stock-table th {
+            text-align: left;
+            padding: 14px 16px;
+            background: #0f1219;
+            color: #8b9dc3;
+            font-weight: 600;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #1e2434;
+            position: sticky;
+            top: 0;
+        }
+        .stock-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #1e2434;
+        }
+        .stock-table tr:hover { background: #1a1f2e; }
+        .up-badge { color: #00c864; font-weight: 700; }
+        .down-badge { color: #ff5e5e; font-weight: 700; }
+        .impact-positive { color: #00c864; font-weight: 700; }
+        .impact-negative { color: #ff5e5e; font-weight: 700; }
+        .gap-fill { background: rgba(0, 200, 100, 0.15); color: #00c864; padding: 4px 8px; border-radius: 12px; font-size: 11px; }
+        .gap-near { background: rgba(255, 200, 0, 0.15); color: #ffc800; padding: 4px 8px; border-radius: 12px; font-size: 11px; }
+        .gap-huge { background: rgba(255, 70, 70, 0.15); color: #ff5e5e; padding: 4px 8px; border-radius: 12px; font-size: 11px; }
+
+        /* Live Badge */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 70, 70, 0.2);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #ff5e5e;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        @media (max-width: 768px) {
+            .stock-table th, .stock-table td { padding: 8px 10px; font-size: 11px; }
+            .stat-value { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Ticker Bar - Live Indices -->
+    <div class="ticker-bar" id="tickerBar">
+        <div class="ticker-wrapper" id="tickerWrapper">
+            <!-- Dynamic ticker content -->
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <h1><i class="bi bi-graph-up"></i> StockScanner <span style="font-size: 14px; color: #8b9dc3;">Live</span></h1>
+                <div style="font-size: 11px; color: #5a6e8a;">Real-time Indian Market Analysis</div>
+            </div>
+            <div class="market-status" id="marketStatus">
+                <div id="marketOpenStatus">Loading...</div>
+                <div style="font-size: 11px; color: #5a6e8a; margin-top: 4px;" id="lastUpdateTime">Last update: --:--:--</div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid" id="statsGrid">
+            <!-- Dynamic stats -->
+        </div>
+
+        <!-- Gap Analysis Section -->
+        <div class="gap-section">
+            <div class="row" style="display: flex; gap: 30px; flex-wrap: wrap;">
+                <div style="flex: 1;">
+                    <div class="gap-title">📊 GIFT NIFTY → NIFTY 50 GAP</div>
+                    <div class="gap-value" id="niftyGapValue">--</div>
+                    <div id="niftyGapStatus" style="font-size: 12px; margin-top: 6px;"></div>
+                </div>
+                <div style="flex: 1;">
+                    <div class="gap-title">📈 NIFTY GAP DIRECTION</div>
+                    <div class="gap-value" id="gapDirection">--</div>
+                    <div id="gapAnalysis" style="font-size: 12px; margin-top: 6px;"></div>
+                </div>
+                <div style="flex: 1;">
+                    <div class="gap-title">⏰ PRE-MARKET (6:00-6:20 AM)</div>
+                    <div class="gap-value" id="preMarketTime">--</div>
+                    <div id="preMarketNote" style="font-size: 11px; color: #5a6e8a; margin-top: 6px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Indices Grid -->
+        <div class="indices-grid" id="indicesGrid">
+            <!-- Dynamic indices -->
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-bar">
+            <select id="sectorFilter" class="filter-select">
+                <option value="">All Sectors</option>
+                <option value="Banking">Banking</option>
+                <option value="IT">IT</option>
+                <option value="Pharma">Pharma</option>
+                <option value="Auto">Auto</option>
+                <option value="Oil & Gas">Oil & Gas</option>
+                <option value="FMCG">FMCG</option>
+            </select>
+            <select id="directionFilter" class="filter-select">
+                <option value="">All Directions</option>
+                <option value="UP">UP Only</option>
+                <option value="DOWN">DOWN Only</option>
+            </select>
+            <select id="gapFilter" class="filter-select">
+                <option value="">All Gaps</option>
+                <option value="gap_up">Gap Up</option>
+                <option value="gap_down">Gap Down</option>
+                <option value="near_fill">Near Fill</option>
+                <option value="huge_gap">Huge Gap (>1%)</option>
+            </select>
+            <input type="text" id="searchStock" class="filter-input" placeholder="Search stock...">
+            <div class="live-badge"><span class="live-dot"></span> LIVE UPDATES (5s)</div>
+        </div>
+
+        <!-- Main Table -->
+        <div class="table-container">
+            <table class="stock-table" id="stockTable">
+                <thead>
+                    <tr>
+                        <th>📈 Stock</th>
+                        <th>🏭 Sector</th>
+                        <th>⚡ Event</th>
+                        <th>🎯 Direction</th>
+                        <th>📊 Impact %</th>
+                        <th>💰 Price (₹)</th>
+                        <th>📐 R1/R2</th>
+                        <th>📐 S1/S2</th>
+                        <th>🔻 Gap Status</th>
+                        <th>💡 Analysis</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="10" style="text-align: center;">Loading market data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONFIGURATION ====================
+        const UPDATE_INTERVAL = 5000; // 5 seconds for indices
+        const SCAN_INTERVAL = 300000; // 5 minutes for stock scan
+        
+        let stockData = [];
+        let indicesData = {};
+        let giftNiftyData = null;
+        let marketClosed = false;
+        
+        // ==================== MARKET HOURS CHECK ====================
+        function isMarketOpen() {
+            const now = new Date();
+            const day = now.getDay(); // 0 = Sunday, 6 = Saturday
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const time = hours + minutes / 60;
+            
+            // Weekend check
+            if (day === 0 || day === 6) {
+                marketClosed = true;
+                return false;
+            }
+            
+            // Market hours: 9:15 AM to 3:30 PM IST
+            const marketOpen = 9.25;  // 9:15 AM
+            const marketClose = 15.5; // 3:30 PM
+            
+            marketClosed = !(time >= marketOpen && time < marketClose);
+            return !marketClosed;
+        }
+        
+        // Update market status display
+        function updateMarketStatusDisplay() {
+            const open = isMarketOpen();
+            const statusDiv = document.getElementById('marketOpenStatus');
+            if (open) {
+                statusDiv.innerHTML = '<span class="market-badge market-open"><i class="bi bi-circle-fill"></i> MARKET OPEN</span>';
+            } else {
+                const now = new Date();
+                const day = now.getDay();
+                if (day === 0 || day === 6) {
+                    statusDiv.innerHTML = '<span class="market-badge market-closed"><i class="bi bi-lock-fill"></i> WEEKEND - MARKET CLOSED</span>';
+                } else {
+                    statusDiv.innerHTML = '<span class="market-badge market-closed"><i class="bi bi-lock-fill"></i> MARKET CLOSED</span>';
+                }
+            }
+        }
+        
+        // ==================== SIMULATED REAL-TIME DATA (In production, replace with API) ====================
+        // This simulates live price changes every 5 seconds
+        function generateRealTimePrice(basePrice, volatility) {
+            const change = (Math.random() - 0.5) * 2 * volatility;
+            return basePrice + change;
+        }
+        
+        // Base indices values
+        const baseIndices = {
+            'NIFTY 50': { price: 22500, change: 0, prevClose: 22500, volatility: 15 },
+            'SENSEX': { price: 74000, change: 0, prevClose: 74000, volatility: 50 },
+            'NIFTY NEXT 50': { price: 62000, change: 0, prevClose: 62000, volatility: 40 },
+            'NIFTY 500': { price: 20500, change: 0, prevClose: 20500, volatility: 12 },
+            'BANK NIFTY': { price: 48500, change: 0, prevClose: 48500, volatility: 60 },
+            'NIFTY IT': { price: 38500, change: 0, prevClose: 38500, volatility: 45 },
+            'NIFTY AUTO': { price: 22500, change: 0, prevClose: 22500, volatility: 35 },
+            'NIFTY PHARMA': { price: 19500, change: 0, prevClose: 19500, volatility: 30 },
+            'NIFTY FMCG': { price: 56000, change: 0, prevClose: 56000, volatility: 40 },
+            'NIFTY REALTY': { price: 950, change: 0, prevClose: 950, volatility: 8 },
+            'NIFTY METAL': { price: 8500, change: 0, prevClose: 8500, volatility: 25 },
+            'NIFTY ENERGY': { price: 38500, change: 0, prevClose: 38500, volatility: 35 }
+        };
+        
+        // Initialize indices with prevClose
+        for (let key in baseIndices) {
+            baseIndices[key].prevClose = baseIndices[key].price;
+        }
+        
+        function updateRealTimeIndices() {
+            for (let key in indicesData) {
+                const oldPrice = indicesData[key].price;
+                const volatility = baseIndices[key]?.volatility || 10;
+                let newPrice = generateRealTimePrice(oldPrice, volatility * 0.3);
+                // Keep within reasonable range
+                newPrice = Math.max(newPrice, oldPrice * 0.99);
+                newPrice = Math.min(newPrice, oldPrice * 1.01);
+                
+                const prevClose = baseIndices[key]?.prevClose || oldPrice;
+                const change = newPrice - prevClose;
+                const changePercent = (change / prevClose) * 100;
+                
+                indicesData[key] = {
+                    price: newPrice,
+                    change: change,
+                    changePercent: changePercent
+                };
+            }
+            renderIndicesGrid();
+            renderTicker();
+        }
+        
+        // Render indices grid
+        function renderIndicesGrid() {
+            const grid = document.getElementById('indicesGrid');
+            grid.innerHTML = Object.entries(indicesData).map(([name, data]) => `
+                <div class="index-card">
+                    <div class="index-name">${name}</div>
+                    <div class="index-price">₹${data.price.toFixed(2)}</div>
+                    <div class="index-change ${data.changePercent >= 0 ? 'positive' : 'negative'}">
+                        ${data.changePercent >= 0 ? '▲' : '▼'} ${Math.abs(data.changePercent).toFixed(2)}%
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Render ticker
+        function renderTicker() {
+            const tickerWrapper = document.getElementById('tickerWrapper');
+            const items = Object.entries(indicesData).map(([name, data]) => `
+                <div class="ticker-item">
+                    <span class="ticker-symbol">${name}</span>
+                    <span class="ticker-price">₹${data.price.toFixed(2)}</span>
+                    <span class="ticker-change ${data.changePercent >= 0 ? 'positive' : 'negative'}">
+                        ${data.changePercent >= 0 ? '▲' : '▼'} ${Math.abs(data.changePercent).toFixed(2)}%
+                    </span>
+                </div>
+            `).join('');
+            // Duplicate for seamless scroll
+            tickerWrapper.innerHTML = items + items;
+        }
+        
+        // ==================== GIFT NIFTY & GAP ANALYSIS ====================
+        function updateGiftNiftyAndGap() {
+            // Simulate Gift Nifty based on global cues (in production, fetch from API)
+            const baseGift = 22500;
+            const changePercent = (Math.random() - 0.5) * 1.5;
+            const giftPrice = baseGift * (1 + changePercent / 100);
+            const giftChange = giftPrice - baseGift;
+            
+            giftNiftyData = {
+                price: giftPrice,
+                change: giftChange,
+                changePercent: changePercent
+            };
+            
+            // Get current Nifty price
+            const niftyPrice = indicesData['NIFTY 50']?.price || 22500;
+            const gapValue = giftPrice - niftyPrice;
+            const gapPercent = (gapValue / niftyPrice) * 100;
+            
+            // Update UI
+            const gapElement = document.getElementById('niftyGapValue');
+            const gapStatus = document.getElementById('niftyGapStatus');
+            const gapDirection = document.getElementById('gapDirection');
+            const gapAnalysis = document.getElementById('gapAnalysis');
+            
+            gapElement.innerHTML = `${gapPercent > 0 ? '+' : ''}${gapPercent.toFixed(2)}%`;
+            gapElement.className = `gap-value ${gapPercent > 0 ? 'gap-positive' : 'gap-negative'}`;
+            
+            if (gapPercent > 0.5) {
+                gapStatus.innerHTML = '📈 Strong Gap Up Opening Expected';
+                gapDirection.innerHTML = '🔺 GAP UP';
+                gapDirection.className = 'gap-value gap-positive';
+                gapAnalysis.innerHTML = 'Expect positive opening. Watch for resistance levels.';
+            } else if (gapPercent < -0.5) {
+                gapStatus.innerHTML = '📉 Strong Gap Down Opening Expected';
+                gapDirection.innerHTML = '🔻 GAP DOWN';
+                gapDirection.className = 'gap-value gap-negative';
+                gapAnalysis.innerHTML = 'Expect negative opening. Watch for support levels.';
+            } else {
+                gapStatus.innerHTML = '➡️ Flat Opening Expected';
+                gapDirection.innerHTML = '➡️ FLAT';
+                gapDirection.className = 'gap-value';
+                gapAnalysis.innerHTML = 'No significant gap. Range-bound opening expected.';
+            }
+            
+            // Pre-market time display
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const preMarketTime = document.getElementById('preMarketTime');
+            const preMarketNote = document.getElementById('preMarketNote');
+            
+            if (hours >= 6 && hours < 9) {
+                preMarketTime.innerHTML = `🟢 Pre-Market Active (${hours}:${minutes.toString().padStart(2,'0')})`;
+                preMarketNote.innerHTML = 'Gap analysis based on Gift Nifty futures';
+            } else {
+                preMarketTime.innerHTML = `⏰ Next Pre-Market: 6:00 AM`;
+                preMarketNote.innerHTML = 'Gap analysis for next trading session';
+            }
+        }
+        
+        // ==================== STOCK DATABASE WITH PRICE & SUPPORT/RESISTANCE ====================
+        const stockMasterDB = {
+            'RELIANCE': { sector: 'Oil & Gas', price: 2850, beta: 1.0, r1: 2950, r2: 3050, s1: 2780, s2: 2700 },
+            'TCS': { sector: 'IT', price: 3850, beta: 0.9, r1: 3950, r2: 4050, s1: 3780, s2: 3700 },
+            'INFY': { sector: 'IT', price: 1520, beta: 0.9, r1: 1580, r2: 1650, s1: 1480, s2: 1420 },
+            'HDFCBANK': { sector: 'Banking', price: 1680, beta: 1.1, r1: 1750, r2: 1820, s1: 1620, s2: 1580 },
+            'ICICIBANK': { sector: 'Banking', price: 1120, beta: 1.2, r1: 1180, r2: 1250, s1: 1080, s2: 1020 },
+            'SBIN': { sector: 'Banking', price: 760, beta: 1.3, r1: 800, r2: 850, s1: 730, s2: 700 },
+            'TATAMOTORS': { sector: 'Auto', price: 950, beta: 1.4, r1: 1010, r2: 1080, s1: 900, s2: 860 },
+            'MARUTI': { sector: 'Auto', price: 12500, beta: 1.0, r1: 13000, r2: 13500, s1: 12200, s2: 11800 },
+            'SUNPHARMA': { sector: 'Pharma', price: 1580, beta: 0.8, r1: 1650, r2: 1720, s1: 1520, s2: 1450 },
+            'HINDUNILVR': { sector: 'FMCG', price: 2450, beta: 0.7, r1: 2550, r2: 2650, s1: 2380, s2: 2300 },
+            'ITC': { sector: 'FMCG', price: 430, beta: 0.8, r1: 450, r2: 470, s1: 415, s2: 400 },
+            'ONGC': { sector: 'Oil & Gas', price: 265, beta: 0.9, r1: 280, r2: 295, s1: 255, s2: 245 }
+        };
+        
+        function getStockInfo(symbol) {
+            return stockMasterDB[symbol] || { 
+                sector: 'General', price: 100, beta: 1.0, 
+                r1: 105, r2: 110, s1: 95, s2: 90 
+            };
+        }
+        
+        // ==================== GENERATE STOCK RECOMMENDATIONS ====================
+        function generateStockData() {
+            const newData = [];
+            const giftGapPercent = giftNiftyData ? giftNiftyData.changePercent : 0;
+            const marketDirection = giftGapPercent > 0 ? 'UP' : (giftGapPercent < 0 ? 'DOWN' : 'NEUTRAL');
+            
+            for (const [symbol, info] of Object.entries(stockMasterDB)) {
+                // Calculate impact based on various factors
+                let impact = (Math.random() - 0.5) * 6; // Base random
+                
+                // Add gift nifty impact
+                impact += giftGapPercent * (info.beta || 1.0);
+                
+                // Add sector bias
+                const sectorBias = {
+                    'Banking': giftGapPercent > 0 ? 1 : -0.5,
+                    'IT': giftGapPercent > 0 ? 0.8 : -0.3,
+                    'Auto': giftGapPercent > 0 ? 1.2 : -0.8,
+                    'Pharma': -0.2,
+                    'FMCG': 0.3,
+                    'Oil & Gas': giftGapPercent > 0 ? 0.5 : -1
+                };
+                impact += (sectorBias[info.sector] || 0);
+                
+                impact = Math.min(Math.max(impact, -8), 8);
+                const direction = impact > 0.5 ? 'UP' : (impact < -0.5 ? 'DOWN' : 'NEUTRAL');
+                
+                // Gap status based on impact and gift gap
+                let gapStatus = '';
+                let gapClass = '';
+                const impactAbs = Math.abs(impact);
+                if (direction === 'UP' && impactAbs > 1.5) {
+                    gapStatus = 'Gap Up';
+                    gapClass = 'gap-fill';
+                } else if (direction === 'DOWN' && impactAbs > 1.5) {
+                    gapStatus = 'Gap Down';
+                    gapClass = 'gap-huge';
+                } else if (impactAbs > 1) {
+                    gapStatus = 'Near Gap Fill';
+                    gapClass = 'gap-near';
+                } else {
+                    gapStatus = 'No Gap';
+                    gapClass = '';
+                }
+                
+                // Add huge gap condition (>1%)
+                if (impactAbs > 2) {
+                    gapStatus = `Huge Gap (${impactAbs.toFixed(1)}%)`;
+                    gapClass = 'gap-huge';
+                }
+                
+                newData.push({
+                    stock: symbol,
+                    sector: info.sector,
+                    event: marketDirection === 'UP' ? 'Bullish Market Sentiment' : (marketDirection === 'DOWN' ? 'Bearish Market Sentiment' : 'Neutral Market'),
+                    direction: direction,
+                    impact: impact,
+                    price: info.price,
+                    r1: info.r1,
+                    r2: info.r2,
+                    s1: info.s1,
+                    s2: info.s2,
+                    gapStatus: gapStatus,
+                    gapClass: gapClass,
+                    analysis: `${symbol} expected to ${direction === 'UP' ? 'rise' : 'fall'} ${Math.abs(impact).toFixed(1)}% based on gift nifty gap of ${giftGapPercent > 0 ? '+' : ''}${giftGapPercent.toFixed(2)}% and sector dynamics.`
+                });
+            }
+            
+            // Sort by absolute impact
+            newData.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
+            return newData;
+        }
+        
+        // ==================== RENDER TABLE ====================
+        function renderTable() {
+            const sectorFilter = document.getElementById('sectorFilter').value;
+            const directionFilter = document.getElementById('directionFilter').value;
+            const gapFilter = document.getElementById('gapFilter').value;
+            const searchTerm = document.getElementById('searchStock').value.toLowerCase();
+            
+            let filtered = stockData.filter(item => {
+                if (sectorFilter && item.sector !== sectorFilter) return false;
+                if (directionFilter && item.direction !== directionFilter) return false;
+                if (searchTerm && !item.stock.toLowerCase().includes(searchTerm)) return false;
+                if (gapFilter === 'gap_up' && !item.gapStatus.includes('Gap Up')) return false;
+                if (gapFilter === 'gap_down' && !item.gapStatus.includes('Gap Down')) return false;
+                if (gapFilter === 'near_fill' && !item.gapStatus.includes('Near')) return false;
+                if (gapFilter === 'huge_gap' && !item.gapStatus.includes('Huge')) return false;
+                return true;
+            });
+            
+            const tbody = document.getElementById('tableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">No stocks found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map(item => `
+                <tr>
+                    <td><strong>${item.stock}</strong></td>
+                    <td>${item.sector}</td>
+                    <td style="font-size: 11px;">${item.event}</td>
+                    <td><span class="${item.direction === 'UP' ? 'up-badge' : 'down-badge'}">${item.direction}</span></td>
+                    <td><span class="${item.impact > 0 ? 'impact-positive' : 'impact-negative'}">${item.impact > 0 ? '+' : ''}${item.impact.toFixed(1)}%</span></td>
+                    <td>₹${item.price.toFixed(2)}</td>
+                    <td style="font-size: 11px;">${item.r1} / ${item.r2}</td>
+                    <td style="font-size: 11px;">${item.s1} / ${item.s2}</td>
+                    <td><span class="${item.gapClass}">${item.gapStatus}</span></td>
+                    <td style="font-size: 11px; max-width: 200px;">${item.analysis.substring(0, 80)}...</td>
+                </tr>
+            `).join('');
+        }
+        
+        // ==================== UPDATE STATS ====================
+        function updateStats() {
+            const upCount = stockData.filter(s => s.direction === 'UP').length;
+            const downCount = stockData.filter(s => s.direction === 'DOWN').length;
+            const total = stockData.length;
+            const avgImpact = stockData.reduce((sum, s) => sum + Math.abs(s.impact), 0) / total || 0;
+            
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card"><div class="stat-label">TOTAL STOCKS</div><div class="stat-value">${total}</div></div>
+                <div class="stat-card"><div class="stat-label">EXPECTED UP</div><div class="stat-value" style="color: #00c864;">${upCount}</div></div>
+                <div class="stat-card"><div class="stat-label">EXPECTED DOWN</div><div class="stat-value" style="color: #ff5e5e;">${downCount}</div></div>
+                <div class="stat-card"><div class="stat-label">AVG IMPACT</div><div class="stat-value">${avgImpact.toFixed(1)}%</div></div>
+            `;
+        }
+        
+        // ==================== UPDATE TIMESTAMP ====================
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('lastUpdateTime').innerHTML = `Last update: ${now.toLocaleTimeString()}`;
+        }
+        
+        // ==================== MAIN LOOP ====================
+        function fullScan() {
+            // Update market status
+            updateMarketStatusDisplay();
+            
+            // Update Gift Nifty and Gap
+            updateGiftNiftyAndGap();
+            
+            // Generate stock data
+            stockData = generateStockData();
+            
+            // Render table and stats
+            renderTable();
+            updateStats();
+            updateTimestamp();
+        }
+        
+        // Initialize indices data
+        function initIndices() {
+            for (let key in baseIndices) {
+                indicesData[key] = {
+                    price: baseIndices[key].price,
+                    change: 0,
+                    changePercent: 0
+                };
+            }
+        }
+        
+        // Start everything
+        function start() {
+            initIndices();
+            fullScan();
+            
+            // Update indices every 5 seconds (real-time)
+            setInterval(() => {
+                updateRealTimeIndices();
+                // Also update gap analysis with latest gift nifty
+                updateGiftNiftyAndGap();
+                // Recalculate stock impacts based on new gift gap
+                stockData = generateStockData();
+                renderTable();
+                updateStats();
+            }, UPDATE_INTERVAL);
+            
+            // Full stock scan every 5 minutes
+            setInterval(() => {
+                fullScan();
+            }, SCAN_INTERVAL);
+        }
+        
+        // Add filter event listeners
+        document.getElementById('sectorFilter').addEventListener('change', renderTable);
+        document.getElementById('directionFilter').addEventListener('change', renderTable);
+        document.getElementById('gapFilter').addEventListener('change', renderTable);
+        document.getElementById('searchStock').addEventListener('keyup', renderTable);
+        
+        // Start
+        start();
+    </script>
+</body>
+</html>
